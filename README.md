@@ -78,7 +78,7 @@ A full shortcut reference is available from **View â–¸ Keyboard Shortcuts** (`â‡
 
 ## Style Profiles (DevStyle)
 
-mdview takes its colours and fonts from [DevStyle](https://github.com/jsglazer/devstyle) profiles: plain `.css` files of `--ds-*` tokens, shared by all my apps (devtex, DevNotes, mdview, pdf-markup). A style picked in any of them applies to all of them.
+mdview takes its colours and fonts from [DevStyle](https://github.com/jsglazer/devstyle) profiles: plain `.css` files of `--ds-*` tokens, shared by all my apps (devtex, DevNotes, mdview, DevPDF). A style picked in any of them applies to all of them.
 
 - **What the profile styles:** the preview (background, text, links, borders, code blocks, highlight.js syntax colours, find matches, line numbers, the Outline flash, and the prose, heading and code fonts), the editor's colours (background, text, caret, selection, current line, gutter, search, Markdown syntax), and the Outline and Find sidebars. The editor's font and size stay in Settings. Callout colours, `==highlights==` and native menus, the title bar and standard controls are unchanged.
 - **Shared folder:** `~/Library/Group Containers/PWGXN26URQ.com.jsglazer.devstyle/DevStyle/`, holding `devstyle.json` (the light and dark profile every app follows) and `profiles/<id>.css`. mdview reaches it through the App Group `PWGXN26URQ.com.jsglazer.devstyle`. The first app to start installs the built-in profiles there (Default, Paper, High Contrast and Solarized, each Light and Dark). Edited files are never overwritten.
