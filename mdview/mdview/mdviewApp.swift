@@ -30,13 +30,13 @@ struct mdviewApp: App {
         .commands {
             EditingCommands()
             CommandGroup(replacing: .appInfo) {
-                Button("About mdview") {
+                Button("About DevMarkdown") {
                     let info = Bundle.main.infoDictionary
                     let shortVersion = info?["CFBundleShortVersionString"] as? String ?? ""
                     let build = info?["CFBundleVersion"] as? String ?? ""
                     NSApp.orderFrontStandardAboutPanel(options: [
                         .applicationIcon: NSApp.applicationIconImage as Any,
-                        .applicationName: "mdview" as Any,
+                        .applicationName: "DevMarkdown" as Any,
                         .applicationVersion: shortVersion as Any,
                         .version: build as Any,
                     ])

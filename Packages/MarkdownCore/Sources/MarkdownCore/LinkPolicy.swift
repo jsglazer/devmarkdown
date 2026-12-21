@@ -7,7 +7,7 @@ public enum LinkPolicy {
     public static let markdownExtensions: Set<String> = ["md", "markdown"]
 
     public enum LocalAction: Equatable {
-        /// A Markdown file: open it in mdview.
+        /// A Markdown file: open it in DevMarkdown.
         case open(URL)
         /// Anything else that exists: show it in Finder, never launch it.
         case reveal(URL)

@@ -1,4 +1,4 @@
-// make-icon.swift: draws the mdview app icon with CoreGraphics and writes the macOS icon set.
+// make-icon.swift: draws the DevMarkdown app icon with CoreGraphics and writes the macOS icon set.
 //
 //   swift scripts/make-icon.swift mdview/mdview/Assets.xcassets/AppIcon.appiconset
 //

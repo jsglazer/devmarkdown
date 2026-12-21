@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "038425E32FBFA68B001FEA44"
-               BuildableName = "mdview.app"
+               BuildableName = "DevMarkdown.app"
                BlueprintName = "mdview"
                ReferencedContainer = "container:mdview.xcodeproj">
             </BuildableReference>
@@ -46,7 +46,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "038425E32FBFA68B001FEA44"
-            BuildableName = "mdview.app"
+            BuildableName = "DevMarkdown.app"
             BlueprintName = "mdview"
             ReferencedContainer = "container:mdview.xcodeproj">
          </BuildableReference>
@@ -63,7 +63,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "038425E32FBFA68B001FEA44"
-            BuildableName = "mdview.app"
+            BuildableName = "DevMarkdown.app"
             BlueprintName = "mdview"
             ReferencedContainer = "container:mdview.xcodeproj">
          </BuildableReference>

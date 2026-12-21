@@ -1,6 +1,6 @@
 // swift-tools-version: 6.2
 //
-// MarkdownRenderKit — the rendering engine shared by mdview (viewer) and mdedit (editor):
+// MarkdownRenderKit — the rendering engine shared by DevMarkdown (viewer) and mdedit (editor):
 // the WKWebView preview (markdown-it, KaTeX, highlight.js, callouts, highlights,
 // frontmatter, relative images), Outline/Find sidebars, Print Preview + PDF export,
 // and the CodeMirror 6 editor view.

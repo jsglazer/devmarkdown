@@ -45,7 +45,7 @@ struct SettingsView: View {
                 Toggle("Soft wrap long lines", isOn: $lineWrapping)
             }
 
-            DSStyleSettingsSection(store: MDStyle.store, appName: "mdview")
+            DSStyleSettingsSection(store: MDStyle.store, appName: "DevMarkdown")
 
             Section("Custom CSS") {
                 Text("Applied on top of the style profile, in the preview only.")

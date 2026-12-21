@@ -1,7 +1,7 @@
 import MarkdownRenderKit
 import SwiftUI
 
-/// One document window: the rendered preview (mdview's viewer), plus — once the
+/// One document window: the rendered preview (DevMarkdown's viewer), plus — once the
 /// window leaves the Preview layout — a CodeMirror editor beside or instead of it.
 struct ContentView: View {
     @Binding var document: mdviewDocument
@@ -277,7 +277,7 @@ struct ContentView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.tertiary)
                     .padding(.leading, 2)
-                    .help("mdview version")
+                    .help("DevMarkdown version")
             }
 
             // Search field centred in the available space

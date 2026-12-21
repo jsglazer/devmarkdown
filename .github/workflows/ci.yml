@@ -27,7 +27,7 @@ jobs:
 
       # Builds the app scheme via the Makefile's SCHEMES list; it links the local
       # MarkdownRenderKit package.
-      - name: Build (mdview)
+      - name: Build (DevMarkdown)
         run: make build
 
       - name: Test

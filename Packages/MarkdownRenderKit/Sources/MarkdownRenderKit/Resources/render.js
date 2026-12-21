@@ -375,7 +375,7 @@ function render(markdown) {
 }
 
 // Links to local files are resolved by the app against the document's folder (this page lives in
-// the app bundle). It opens Markdown files in mdview and only reveals anything else in Finder.
+// the app bundle). It opens Markdown files in DevMarkdown and only reveals anything else in Finder.
 document.addEventListener('click', function(e) {
   const link = e.target.closest && e.target.closest('a[href]');
   const href = link ? (link.getAttribute('href') || '').trim() : '';

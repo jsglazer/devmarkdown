@@ -1,4 +1,4 @@
-// mdview editor — CodeMirror 6 inside a WKWebView.
+// DevMarkdown editor — CodeMirror 6 inside a WKWebView.
 //
 // Swift → JS (all on window):
 //   mdeditInit(text, options)      create the editor with fresh history

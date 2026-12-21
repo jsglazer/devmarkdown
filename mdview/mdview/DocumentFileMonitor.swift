@@ -3,7 +3,7 @@ import MarkdownRenderKit
 
 /// Keeps a document window in step with its file on disk.
 ///
-/// One mechanism for both jobs mdview needs:
+/// One mechanism for both jobs DevMarkdown needs:
 /// - **Live reload / Tail Mode.** A kernel file-system event source on the file
 ///   (write, extend, rename, delete) fires within milliseconds of another process
 ///   writing, so a log being appended to several times a second is followed smoothly.

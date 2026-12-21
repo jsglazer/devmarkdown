@@ -1,5 +1,5 @@
 #!/bin/bash -eu
-# OSS-Fuzz build script for mdview Swift fuzz targets.
+# OSS-Fuzz build script for DevMarkdown Swift fuzz targets.
 # Runs inside the base-builder-swift Docker image (Linux, open-source Swift toolchain).
 # Each fuzz target is a library source compiled with swiftc so libFuzzer can supply
 # main() via -sanitize=fuzzer,address.  We inject a thin LLVMFuzzerTestOneInput

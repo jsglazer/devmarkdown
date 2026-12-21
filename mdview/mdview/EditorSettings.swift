@@ -17,7 +17,7 @@ enum EditorLayout: Int, CaseIterable, Identifiable {
     var showsPreview: Bool { self != .edit }
 }
 
-/// Editor and layout preferences, stored in mdview's own defaults.
+/// Editor and layout preferences, stored in DevMarkdown's own defaults.
 enum EditorSettings {
     enum Key {
         static let fontFamily = "editorFontFamily"

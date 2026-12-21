@@ -17,7 +17,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         SaveFlush.install()
     }
 
-    // mdview is opened on files; launching it on its own shows the Open panel rather
+    // DevMarkdown is opened on files; launching it on its own shows the Open panel rather
     // than an empty untitled document (File ▸ New makes one on request).
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
 

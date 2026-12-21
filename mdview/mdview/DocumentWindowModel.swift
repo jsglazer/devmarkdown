@@ -8,7 +8,7 @@ import SwiftUI
 ///
 /// The CodeMirror editor is created lazily, the first time the window leaves the
 /// Preview layout: a file that is only ever viewed costs exactly what it did before
-/// mdview could edit, and with no editor in the window no keystroke can change it.
+/// DevMarkdown could edit, and with no editor in the window no keystroke can change it.
 @Observable
 final class DocumentWindowModel {
     private(set) var editor: EditorController?
