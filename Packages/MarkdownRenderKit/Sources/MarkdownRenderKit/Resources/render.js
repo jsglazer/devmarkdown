@@ -15,6 +15,8 @@ const md = window.markdownit({
     return code.length <= AUTO_HIGHLIGHT_MAX_CHARS ? hljs.highlightAuto(code).value : '';
   }
 });
+// markdown-it 15 stopped linking addresses without "http://" and ones with a user name by default.
+md.linkify.set({ fuzzyLink: true, urlAuth: true });
 
 // ── Highlight (`==text==` → <mark>text</mark>) ───────────────────────────────
 // markdown-it has no built-in `==`/`<mark>` syntax, so this registers the same

@@ -186,6 +186,15 @@ final class PreviewTests: XCTestCase {
         XCTAssertEqual(plain, "1")
     }
 
+    /// markdown-it 15 turned both of these off by default; render.js turns them back on.
+    func testAddressesWithoutASchemeOrWithAUserNameAreLinked() async throws {
+        let webView = try await render("See example.com and http://user:pw@host.com/p here.")
+        let links = try await string(
+            "Array.from(document.querySelectorAll('#content a'), a => a.getAttribute('href')).join(' ')",
+            in: webView)
+        XCTAssertEqual(links, "http://example.com http://user:pw@host.com/p")
+    }
+
     func testEditorLoadsUnderItsPolicyAndKeepsText() async throws {
         let editor = EditorController(
             options: EditorOptions(

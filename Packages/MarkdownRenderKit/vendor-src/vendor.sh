@@ -3,7 +3,11 @@
 set -eu
 cd "$(dirname "$0")"
 out=../Sources/MarkdownRenderKit/Resources
-cp node_modules/markdown-it/dist/markdown-it.min.js "$out/"
+# This build doesn't name its own version, which VendorTests checks, so add it.
+{
+  node -p '"/*! markdown-it " + require("./node_modules/markdown-it/package.json").version + " https://github.com/markdown-it/markdown-it @license MIT */"'
+  cat node_modules/markdown-it/dist/browser/markdown-it.umd.min.js
+} > "$out/markdown-it.min.js"
 cp node_modules/@highlightjs/cdn-assets/highlight.min.js "$out/"
 cp node_modules/dompurify/dist/purify.min.js "$out/"
 cp node_modules/katex/dist/katex.min.js "$out/"
