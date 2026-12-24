@@ -60,7 +60,8 @@ struct mdviewApp: App {
                 }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
             }
-            CommandMenu("View") {
+            // Into the View menu that macOS already provides; a CommandMenu named "View" adds a second one.
+            CommandGroup(before: .toolbar) {
                 LayoutCommands()
 
                 Divider()
@@ -131,6 +132,8 @@ struct mdviewApp: App {
                     ShortcutsPanelController.shared.show()
                 }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
+
+                Divider()
             }
         }
     }
