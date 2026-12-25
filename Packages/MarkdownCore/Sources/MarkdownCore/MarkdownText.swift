@@ -1,7 +1,7 @@
 import Foundation
 
-/// A Markdown file's text plus what is needed to write it back unchanged: its line-ending style
-/// and UTF-8 byte-order mark. `text` always uses `\n`.
+/// A Markdown file's text plus what is needed to write it back unchanged: its line endings and
+/// UTF-8 byte-order mark. `text` always uses `\n`.
 public struct MarkdownText: Equatable {
     public enum LineEnding: String {
         case lf = "\n"
@@ -10,8 +10,11 @@ public struct MarkdownText: Equatable {
     }
 
     public var text: String
-    public var lineEnding: LineEnding
-    public var hasByteOrderMark: Bool
+    /// The file's first line ending; every line has it unless `mixedEndings` is set.
+    public private(set) var lineEnding: LineEnding
+    public private(set) var hasByteOrderMark: Bool
+    /// Set only for a file that uses more than one kind of line ending.
+    private var mixedEndings: MixedLineEndings?
 
     private static let bom = Data([0xEF, 0xBB, 0xBF])
 
@@ -32,12 +35,15 @@ public struct MarkdownText: Equatable {
         guard string.utf8.elementsEqual(body) else { return nil }
         lineEnding = Self.detectLineEnding(in: string)
         text = Self.normalized(string)
+        mixedEndings = MixedLineEndings(source: string, normalized: text)
     }
 
     /// The bytes written to disk: `text` with the original line endings and BOM.
     public func encoded() -> Data {
         var data = hasByteOrderMark ? Self.bom : Data()
-        if lineEnding == .lf {
+        if let mixedEndings {
+            data.append(contentsOf: mixedEndings.encoded(text, fallback: lineEnding))
+        } else if lineEnding == .lf {
             data.append(contentsOf: text.utf8)
         } else {
             // By byte, as in `normalized`.
@@ -52,7 +58,7 @@ public struct MarkdownText: Equatable {
         return data
     }
 
-    /// The first line break decides the style; a file with none counts as LF.
+    /// The kind of the first line break; a file with none counts as LF.
     public static func detectLineEnding(in string: String) -> LineEnding {
         // Bytes, not Characters: Swift treats "\r\n" as one Character.
         let bytes = string.utf8

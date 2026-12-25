@@ -17,7 +17,7 @@ PROJECT  ?= mdview/mdview.xcodeproj
 SCHEMES  ?= mdview
 CONFIG   ?= Release
 DEST     ?= platform=macOS
-SWIFTSRC ?= $(shell find . -name '*.swift' -not -path '*/.build/*' -not -path '*/DerivedData/*' -not -path '*/.git/*' -not -path '*/node_modules/*')
+SWIFTSRC ?= $(shell find . -type f -name '*.swift' -not -path '*/.build/*' -not -path '*/DerivedData/*' -not -path '*/.git/*' -not -path '*/node_modules/*')
 
 .PHONY: lint format format-check build test check info fuzz fuzz-smoke editor-bundle vendor
 
@@ -45,6 +45,7 @@ build:
 test: fuzz-smoke
 	cd Packages/MarkdownCore && swift test
 	cd Packages/MarkdownRenderKit && swift test
+	cd Packages/AppTests && swift test
 
 vendor:
 	cd Packages/MarkdownRenderKit/vendor-src && npm ci --ignore-scripts && npm run vendor

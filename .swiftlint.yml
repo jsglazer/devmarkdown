@@ -13,6 +13,8 @@ excluded:
   - Packages/MarkdownRenderKit/vendor-src/node_modules
   - Packages/MarkdownCore/.build
   - Packages/MarkdownRenderKit/.build
+  - Packages/AppTests/.build
+  - Packages/AppTests/Sources  # symlinks to mdview/mdview
   - Fuzz/.build
 
 # Opt-in rules worth having (off by default in SwiftLint).
