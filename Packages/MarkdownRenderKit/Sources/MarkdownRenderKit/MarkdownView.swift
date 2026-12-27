@@ -74,6 +74,8 @@ public enum AutoScrollMode: Equatable {
 
 public final class MarkdownController {
     weak var coordinator: MarkdownView.Coordinator?
+    /// Kept here so a preview made later (a first save replaces it) shows it too.
+    fileprivate var currentLine: Int?
 
     public init() {}
 
@@ -89,6 +91,12 @@ public final class MarkdownController {
     }
     /// Scrolls the preview so the (fractional, 0-based) source line is at the top.
     public func scrollToLine(_ line: Double) { coordinator?.doScrollToLine(line) }
+    /// Highlights what the 0-based source line rendered to; nil removes the highlight.
+    public func setCurrentLine(_ line: Int?) {
+        guard line != currentLine else { return }
+        currentLine = line
+        coordinator?.doSetCurrentLine(line)
+    }
     /// Looks up the 0-based source line of a heading (nil if unknown).
     public func sourceLine(forHeading id: String, completion: @escaping (Int?) -> Void) {
         guard let coordinator else { completion(nil); return }
@@ -224,6 +232,7 @@ public struct MarkdownView: NSViewRepresentable {
 
     public class Coordinator: NSObject, WKNavigationDelegate {
         weak var webView: WKWebView?
+        private weak var controller: MarkdownController?
         /// The document's folder, for resolving its links to local files.
         var baseDir: URL?
         var isLoaded = false
@@ -242,6 +251,7 @@ public struct MarkdownView: NSViewRepresentable {
 
         init(controller: MarkdownController) {
             super.init()
+            self.controller = controller
             controller.coordinator = self  // weak back-reference for imperative scroll commands
         }
 
@@ -251,6 +261,7 @@ public struct MarkdownView: NSViewRepresentable {
             if profileCSS != lastAppliedProfileCSS { doApplyProfile(profileCSS) }
             render(pendingMarkdown)
             if !customCSS.isEmpty { doApplyCSS(customCSS) }
+            if let line = controller?.currentLine { doSetCurrentLine(line) }
         }
 
         // Pin the WebView to the render template. Without this, clicking any link
@@ -406,6 +417,12 @@ public struct MarkdownView: NSViewRepresentable {
         func doScrollToLine(_ line: Double) {
             guard line.isFinite else { return }
             webView?.evaluateJavaScript("window.scrollToLine(\(line))", completionHandler: nil)
+        }
+
+        func doSetCurrentLine(_ line: Int?) {
+            guard isLoaded else { return }
+            webView?.evaluateJavaScript(
+                "window.setCurrentLine(\(line ?? -1))", completionHandler: nil)
         }
 
         func doSourceLine(forHeading id: String, completion: @escaping (Int?) -> Void) {

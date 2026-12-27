@@ -27,9 +27,12 @@ final class DocumentWindowModel {
     @ObservationIgnored weak var window: NSWindow? {
         didSet { if window !== oldValue { restartMonitor() } }
     }
-    @ObservationIgnored var fileURL: URL? {
+    /// Observed: the Edit menu's Copy Path commands need a saved file.
+    var fileURL: URL? {
         didSet { if fileURL != oldValue { restartMonitor() } }
     }
+    /// The 0-based line the editor's cursor is on.
+    @ObservationIgnored private var cursorLine: Int?
     @ObservationIgnored private var monitor: DocumentFileMonitor?
     /// The preview's smooth scroll after an Outline click reports positions as it
     /// moves; the editor, already placed on the heading, ignores them until then.
@@ -68,6 +71,10 @@ final class DocumentWindowModel {
         let created = EditorController(
             options: EditorSettings.currentOptions, profileCSS: profileCSS)
         created.onScroll = { [weak self] line in self?.editorScrolled(to: line) }
+        created.onCursorLine = { [weak self] line in
+            self?.cursorLine = line
+            self?.updateCurrentLine()
+        }
         created.onTextChange = { [weak self] text in
             self?.onEditorText(text)
             // SwiftUI doesn't reliably count an edit to a just-opened document (the
@@ -114,6 +121,11 @@ final class DocumentWindowModel {
     /// True while the editor holds a keystroke its document hasn't received yet.
     var hasPendingEdit: Bool { editor?.hasPendingEdit ?? false }
 
+    /// The preview marks the cursor's line while the editor is beside it.
+    private func updateCurrentLine() {
+        preview.setCurrentLine(layout == .split ? cursorLine : nil)
+    }
+
     // MARK: - Scroll sync
 
     // Each side suppresses the scroll events its own programmatic scrolls cause
@@ -148,6 +160,7 @@ final class DocumentWindowModel {
 
     private func layoutChanged() {
         LayoutMemory.remember(layout, for: fileURL)
+        updateCurrentLine()
         if layout.showsEditor {
             let editor = makeEditorIfNeeded()
             // Let SwiftUI unhide the editor first, then give it the keyboard.
@@ -174,6 +187,13 @@ final class DocumentWindowModel {
     func openPreviewFind() {
         if !layout.showsPreview { layout = .split }
         previewFindRequest += 1
+    }
+
+    /// Edit ▸ Copy Path: puts the file's path on the clipboard.
+    func copyPath(_ style: CopiedPath) {
+        guard let fileURL else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(style.written(fileURL.path), forType: .string)
     }
 
     /// Format commands only ever act on a visible editor.

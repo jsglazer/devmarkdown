@@ -29,9 +29,11 @@ public struct EditorOptions: Equatable {
     }
 }
 
-/// Markdown formatting commands offered by the editor (and its Format menu).
+/// Text commands offered by the editor (and the Format menu).
 public enum EditorFormat: String {
     case bold, italic, link, highlight, comment
+    /// Move the lines the cursor or selection touches past the line above or below.
+    case moveLineUp, moveLineDown
 }
 
 /// Owns one CodeMirror editor WebView for the lifetime of a document window.
@@ -264,9 +266,22 @@ private final class EditorWebView: WKWebView {
         "H": "window.mdeditFormat('highlight')",
         "/": "window.mdeditFormat('comment')",
     ]
+    /// With ⌃⌥ held.
+    private static let arrowCommands: [NSEvent.SpecialKey?: String] = [
+        .upArrow: "window.mdeditFormat('moveLineUp')",
+        .downArrow: "window.mdeditFormat('moveLineDown')",
+    ]
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        // Arrow keys always carry the numeric pad and function flags.
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            .subtracting([.numericPad, .function])
+        if event.type == .keyDown, flags == [.control, .option], isFirstResponderInside,
+            let script = Self.arrowCommands[event.specialKey]
+        {
+            evaluateJavaScript(script, completionHandler: nil)
+            return true
+        }
         guard event.type == .keyDown,
             flags == .command || flags == [.command, .shift],
             isFirstResponderInside,

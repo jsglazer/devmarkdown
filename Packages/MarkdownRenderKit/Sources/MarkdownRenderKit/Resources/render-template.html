@@ -29,6 +29,7 @@
     --link: var(--ds-link, #0969da);
     --blockquote-border: var(--ds-border, #d0d7de);
     --blockquote-fg: var(--ds-muted, #57606a);
+    --current-line: var(--ds-active-line, rgba(9, 105, 218, 0.08));
     --prose-font: var(--ds-prose-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif);
     --heading-font: var(--ds-heading-font, inherit);
     --mono-font: var(--ds-mono-font, "SF Mono", Menlo, Monaco, Consolas, monospace);
@@ -191,6 +192,18 @@
     color: inherit;
     border-radius: 4px;
     transition: background-color 0.4s ease, color 0.4s ease;
+  }
+  /* The block or code line the editor's cursor is on (see _applyCurrentLine), in the editor's
+     active-line colour. An image layer, so table and code backgrounds stay underneath. */
+  .md-current-line {
+    background-image: linear-gradient(var(--current-line), var(--current-line));
+    background-repeat: no-repeat;
+    background-position: 0 var(--md-current-top, 0);
+    background-size: 100% var(--md-current-height, 100%);
+  }
+  tr.md-current-line { background-image: none; }
+  tr.md-current-line > :is(td, th) {
+    background-image: linear-gradient(var(--current-line), var(--current-line));
   }
   /* Line numbers */
   body.line-numbers #content {

@@ -7,7 +7,8 @@
 //   mdeditSetOptions(options)      { lineNumbers, fontFamily, fontSize, lineWrapping }
 //   mdeditScrollToLine(line)       scroll so 0-based (fractional) source line is at the top
 //   mdeditSetCursorLine(line)      move the cursor to the start of a 0-based line
-//   mdeditFormat(kind)             bold | italic | link | highlight | comment
+//   mdeditFormat(kind)             bold | italic | link | highlight | comment |
+//                                  moveLineUp | moveLineDown
 //   mdeditUndo() / mdeditRedo()    history commands (the Edit menu routes here)
 //   mdeditOpenSearch()             open the search / replace panel
 //   mdeditFocus()
@@ -28,7 +29,9 @@ import {
   EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter,
   drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars,
 } from "@codemirror/view";
-import { history, historyKeymap, defaultKeymap, indentWithTab, undo, redo } from "@codemirror/commands";
+import {
+  history, historyKeymap, defaultKeymap, indentWithTab, undo, redo, moveLineUp, moveLineDown,
+} from "@codemirror/commands";
 import { searchKeymap, highlightSelectionMatches, openSearchPanel, search } from "@codemirror/search";
 import { bracketMatching, indentOnInput, syntaxHighlighting, HighlightStyle } from "@codemirror/language";
 import { markdown, markdownLanguage, markdownKeymap } from "@codemirror/lang-markdown";
@@ -291,6 +294,8 @@ const formatters = {
   highlight: (v) => toggleWrap(v, "=="),
   link: insertLink,
   comment: toggleHtmlComment,
+  moveLineUp,
+  moveLineDown,
 };
 
 const formattingKeymap = [
@@ -299,6 +304,8 @@ const formattingKeymap = [
   { key: "Mod-k", run: formatters.link },
   { key: "Shift-Mod-h", run: formatters.highlight },
   { key: "Mod-/", run: formatters.comment },
+  { key: "Ctrl-Alt-ArrowUp", run: moveLineUp },
+  { key: "Ctrl-Alt-ArrowDown", run: moveLineDown },
 ];
 
 // ── Bridge to Swift ─────────────────────────────────────────────────────────
@@ -328,6 +335,13 @@ function reportScroll() {
   post({ type: "scroll", line: topLine() });
 }
 
+function reportCursor(state) {
+  const line = state.doc.lineAt(state.selection.main.head).number - 1;
+  if (line === lastCursorLine) return;
+  lastCursorLine = line;
+  post({ type: "cursor", line });
+}
+
 const bridge = EditorView.updateListener.of((update) => {
   if (update.docChanged && !update.transactions.some((tr) => tr.annotation(fromSwift))) {
     if (changeTimer) {
@@ -337,13 +351,7 @@ const bridge = EditorView.updateListener.of((update) => {
     }
     changeTimer = setTimeout(flushChange, CHANGE_DEBOUNCE_MS);
   }
-  if (update.selectionSet || update.docChanged) {
-    const line = update.state.doc.lineAt(update.state.selection.main.head).number - 1;
-    if (line !== lastCursorLine) {
-      lastCursorLine = line;
-      post({ type: "cursor", line });
-    }
-  }
+  if (update.selectionSet || update.docChanged) reportCursor(update.state);
 });
 
 function extensions(options) {
@@ -398,6 +406,7 @@ window.mdeditInit = function (text, options) {
     }, { passive: true });
   }
   lastCursorLine = -1;
+  reportCursor(state);
 };
 
 // Smallest single replacement turning the current text into `text`: everything

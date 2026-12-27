@@ -174,6 +174,8 @@ md.core.ruler.after('block', 'obsidian_callout', function(state) {
     let bodyTokens = tokens.slice(i + 1, closeIdx);
     if (bodyRest) {
       inlineTok.content = bodyRest;
+      const map = tokens[i + 1].map;
+      if (map) tokens[i + 1].map = [map[0] + 1, map[1]]; // the first line is the title now
     } else if (bodyTokens.length === 3) {
       bodyTokens = []; // marker-only callout, no body at all
     } else {
@@ -211,12 +213,16 @@ md.core.ruler.after('block', 'obsidian_callout', function(state) {
   }
 });
 
-// Source map: stamp data-md-line on top-level block open/self-closing tokens
+// Source map: stamp data-md-line on top-level block open/self-closing tokens, and
+// data-md-src="first,end" (end not included) on blocks at every level, for the current-line
+// highlight. Code blocks also get data-md-code, the source line their text starts on.
 md.core.ruler.push('source_map', function(state) {
   state.tokens.forEach(function(tok) {
-    if (tok.map && tok.level === 0 && tok.nesting !== -1) {
-      tok.attrSet('data-md-line', String(tok.map[0]));
-    }
+    if (!tok.map || tok.nesting === -1 || tok.type === 'inline') return;
+    if (tok.level === 0) tok.attrSet('data-md-line', String(tok.map[0]));
+    tok.attrSet('data-md-src', tok.map.join());
+    if (tok.type === 'fence') tok.attrSet('data-md-code', String(tok.map[0] + 1));
+    if (tok.type === 'code_block') tok.attrSet('data-md-code', String(tok.map[0]));
   });
 });
 
@@ -354,10 +360,12 @@ function _renderFrontmatter(yaml) {
     const m = escaped.match(/^(\s*)([A-Za-z0-9_.-]+:)(\s|$)/);
     return m ? m[1] + '<strong>' + m[2] + '</strong>' + escaped.slice(m[0].length) : escaped;
   });
-  return '<pre class="md-frontmatter" data-md-line="0"><code>' + lines.join('\n') + '</code></pre>';
+  return '<pre class="md-frontmatter" data-md-line="0" data-md-code="1" data-md-src="0,'
+    + (lines.length + 2) + '"><code>' + lines.join('\n') + '</code></pre>';
 }
 
 function render(markdown) {
+  _sourceLines = markdown.split(/\r\n?|\n/);
   _headingIdCount = {};
   _mathHtml = [];
   let body = markdown;
@@ -420,6 +428,110 @@ window.setLineNumbers = function(enabled) {
   _applyLineNumbers();
 };
 
+// ── Current line ────────────────────────────────────────────────────────────
+// Highlights what the editor's cursor line rendered to: the innermost block that line belongs to,
+// or the one line inside a code block. The colour is painted as a background (see
+// .md-current-line in render-template.html), so nothing moves when it changes.
+let _sourceLines = [];
+let _currentLine = -1;
+let _currentLineEl = null;
+
+const CONTAINER_TAGS = ['UL', 'OL', 'TABLE', 'THEAD', 'TBODY', 'BLOCKQUOTE'];
+
+// { el, top, height } to highlight for a source line; no height means the whole element.
+function _currentLineTarget(line) {
+  let el = null;
+  document.querySelectorAll('#content [data-md-src]').forEach(function(candidate) {
+    const range = candidate.getAttribute('data-md-src').split(',').map(Number);
+    // Document order, so a nested block replaces the one around it.
+    if (range[0] <= line && line < range[1]) el = candidate;
+  });
+  if (!el) return null;
+  if (el.hasAttribute('data-md-code')) {
+    const pre = el.closest('pre');
+    if (pre && pre.getClientRects().length) return _codeLineTarget(pre, line - Number(el.getAttribute('data-md-code')));
+  } else if (!(_sourceLines[line] || '').trim()) {
+    return null; // a blank line between list items belongs to the list, but shows nothing
+  }
+  const title = el.closest('.callout') && el.closest('.callout').querySelector('.callout-title');
+  // The callout's own first line, or a line hidden in a collapsed callout.
+  if (title && (el.matches('.callout') || !el.getClientRects().length)) return { el: title };
+  if (CONTAINER_TAGS.includes(el.tagName)) return null;
+  if (el.tagName === 'LI') {
+    // Only the item's own text, not the blocks nested in it.
+    const nested = el.querySelector(':scope > :is(ul, ol, pre, blockquote, table, p)');
+    if (nested) {
+      const height = nested.getBoundingClientRect().top - el.getBoundingClientRect().top
+        - parseFloat(getComputedStyle(nested).marginTop);
+      return height >= 1 ? { el: el, top: 0, height: height } : null;
+    }
+  }
+  return { el: el };
+}
+
+function _codeLineTarget(pre, index) {
+  const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT, function(node) {
+    return node.parentElement.closest('.line-num') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  });
+  const range = document.createRange();
+  let line = 0;
+  let started = false;
+  let node;
+  while ((node = walker.nextNode())) {
+    let from = 0;
+    while (true) {
+      // Not at a node's end: that position still measures as the line before.
+      if (line === index && !started && from < node.length) { range.setStart(node, from); started = true; }
+      const newline = node.data.indexOf('\n', from);
+      if (newline === -1) { if (started) range.setEnd(node, node.length); break; }
+      if (line === index) {
+        // An empty line has only its line break to measure.
+        range.setEnd(node, newline);
+        if (range.toString() === '') range.setEnd(node, newline + 1);
+        return _rangeTarget(pre, range);
+      }
+      line++;
+      from = newline + 1;
+    }
+  }
+  // The ``` lines have no line of their own in the preview: show the whole block.
+  return started && range.toString() !== '' ? _rangeTarget(pre, range) : { el: pre };
+}
+
+function _rangeTarget(pre, range) {
+  const box = range.getBoundingClientRect();
+  if (!box.height) return { el: pre };
+  const PAD = 3;
+  const top = box.top - pre.getBoundingClientRect().top - pre.clientTop;
+  return { el: pre, top: top - PAD, height: box.height + 2 * PAD };
+}
+
+function _applyCurrentLine() {
+  if (_currentLineEl) {
+    _currentLineEl.classList.remove('md-current-line');
+    _currentLineEl.style.removeProperty('--md-current-top');
+    _currentLineEl.style.removeProperty('--md-current-height');
+    _currentLineEl = null;
+  }
+  const target = _currentLine >= 0 ? _currentLineTarget(_currentLine) : null;
+  if (!target) return;
+  _currentLineEl = target.el;
+  _currentLineEl.classList.add('md-current-line');
+  if (target.height) {
+    _currentLineEl.style.setProperty('--md-current-top', target.top + 'px');
+    _currentLineEl.style.setProperty('--md-current-height', target.height + 'px');
+  }
+}
+
+window.setCurrentLine = function(line) {
+  _currentLine = line;
+  _applyCurrentLine();
+};
+
+// Measured positions change when text re-wraps, an image loads or the style changes.
+new ResizeObserver(function() { if (_currentLine >= 0) _applyCurrentLine(); })
+  .observe(document.getElementById('content'));
+
 // Returns inline stylesheet rules only (the template styles + any user CSS).
 // External sheets (highlight.js, katex) are skipped — too large to be useful.
 window.getDocumentCSS = function() {
@@ -441,6 +553,7 @@ window.getDocumentCSS = function() {
 window.setMarkdown = function(markdown) {
   render(markdown);
   _applyLineNumbers();
+  _applyCurrentLine();
   _scheduleHeadingNotify();
 };
 

@@ -42,7 +42,10 @@ struct KeyboardShortcutsView: View {
                 Row(key: "⌘ K", desc: "Link"),
                 Row(key: "⌘ ⇧ H", desc: "Highlight (==text==)"),
                 Row(key: "⌘ /", desc: "Toggle comment"),
+                Row(key: "⌃ ⌥ ↑", desc: "Move line(s) up"),
+                Row(key: "⌃ ⌥ ↓", desc: "Move line(s) down"),
                 Row(key: "⌘ ⌥ ⇧ L", desc: "Toggle Editor Line Numbers"),
+                Row(key: "⌘ ⌥ ⇧ W", desc: "Toggle Editor Word Wrap"),
             ]),
         Section(
             title: "Scroll Mode",

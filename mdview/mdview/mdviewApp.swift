@@ -91,6 +91,8 @@ struct mdviewApp: App {
                 }
                 .keyboardShortcut("l", modifiers: [.command, .shift, .option])
 
+                EditorWordWrapToggle()
+
                 Button("Toggle Outline") {
                     NotificationCenter.default.post(name: .mdviewToggleOutline, object: nil)
                 }
@@ -154,7 +156,17 @@ private struct LayoutCommands: View {
     }
 }
 
-/// Undo/Redo, Find and the Format menu. Editing commands act only on a visible editor
+/// View ▸ Editor Word Wrap: the same setting as Settings ▸ Editing, checked while on.
+private struct EditorWordWrapToggle: View {
+    @AppStorage(EditorSettings.Key.lineWrapping) private var lineWrapping = true
+
+    var body: some View {
+        Toggle("Editor Word Wrap", isOn: $lineWrapping)
+            .keyboardShortcut("w", modifiers: [.command, .shift, .option])
+    }
+}
+
+/// Undo/Redo, Copy Path, Find and the Format menu. Editing commands act only on a visible editor
 /// in the focused window, so in the Preview layout no command can change the file.
 struct EditingCommands: Commands {
     @FocusedValue(\.documentWindow) private var window
@@ -185,6 +197,11 @@ struct EditingCommands: Commands {
         }
         CommandGroup(after: .pasteboard) {
             Divider()
+            // Named as in DevFiles.
+            copyPathButton("Copy Path", .tilde)
+            copyPathButton("Copy Path with $HOME", .home)
+            copyPathButton("Copy Path for a Shell", .shell)
+            Divider()
             Button("Find…") {
                 if let window {
                     window.find()
@@ -204,7 +221,17 @@ struct EditingCommands: Commands {
             formatButton("Highlight", .highlight, key: "h", modifiers: [.command, .shift])
             Divider()
             formatButton("Toggle Comment", .comment, key: "/")
+            Divider()
+            formatButton(
+                "Move Line Up", .moveLineUp, key: .upArrow, modifiers: [.control, .option])
+            formatButton(
+                "Move Line Down", .moveLineDown, key: .downArrow, modifiers: [.control, .option])
         }
+    }
+
+    private func copyPathButton(_ title: String, _ style: CopiedPath) -> some View {
+        Button(title) { window?.copyPath(style) }
+            .disabled(window?.fileURL == nil)
     }
 
     private func formatButton(

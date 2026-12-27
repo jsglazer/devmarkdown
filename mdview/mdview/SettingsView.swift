@@ -42,7 +42,7 @@ struct SettingsView: View {
                     "Editor font size: \(Int(fontSize)) pt", value: $fontSize,
                     in: EditorSettings.fontSizeRange, step: 1)
                 Toggle("Editor line numbers", isOn: $lineNumbers)
-                Toggle("Soft wrap long lines", isOn: $lineWrapping)
+                Toggle("Editor word wrap", isOn: $lineWrapping)
             }
 
             DSStyleSettingsSection(store: MDStyle.store, appName: "DevMarkdown")

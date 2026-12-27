@@ -218,6 +218,138 @@ final class PreviewTests: XCTestCase {
         XCTAssertFalse(inline)
     }
 
+    /// What the highlight covers for each source line, as "TAG text", or "" for nothing.
+    func testTheCurrentLineIsHighlighted() async throws {
+        let markdown = """
+            ---
+            title: T
+            ---
+            # Head
+
+            text
+            - one
+              - two
+            - three
+
+            | a | b |
+            |---|---|
+            | c | d |
+
+            > [!note] Title
+            > body
+
+            ```swift
+            let a = 1
+
+            let b = 2
+            ```
+            """
+        let webView = try await render(markdown)
+        let covered = """
+            (line => {
+                window.setCurrentLine(line);
+                const all = document.querySelectorAll('.md-current-line');
+                if (all.length !== 1) return all.length ? 'several' : '';
+                const el = all[0], css = getComputedStyle(el), box = el.getBoundingClientRect();
+                const part = el.style.getPropertyValue('--md-current-height');
+                if (!part) return el.tagName + ' ' + el.textContent.trim().replace(/\\s+/g, ' ');
+                const top = parseFloat(el.style.getPropertyValue('--md-current-top'));
+                const middle = box.top + el.clientTop + top + parseFloat(part) / 2;
+                const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                const range = document.createRange();
+                let text = '', n;
+                while ((n = walker.nextNode())) {
+                    for (let i = 0; i < n.length; i++) {
+                        range.setStart(n, i); range.setEnd(n, i + 1);
+                        const r = range.getBoundingClientRect();
+                        if (r.top <= middle && middle <= r.bottom) text += n.data[i];
+                    }
+                }
+                return el.tagName + ' part ' + text.trim();
+            })
+            """
+        let expected = [
+            1: "PRE part title:T", 3: "H1 Head", 4: "", 5: "P text", 6: "LI part one",
+            7: "LI two", 8: "LI three", 9: "", 10: "TR a b", 11: "", 12: "TR c d",
+            14: "DIV 📝Title", 15: "P body", 17: "PRE let a = 1 let b = 2",
+            18: "PRE part let a = 1", 19: "PRE part", 20: "PRE part let b = 2", 99: "", -1: "",
+        ]
+        for lineNumbers in [false, true] {
+            _ = try await webView.evaluateJavaScript("window.setLineNumbers(\(lineNumbers)); 0")
+            for (line, text) in expected.sorted(by: { $0.key < $1.key }) {
+                // The gutter numbers are part of the text once they are on.
+                if lineNumbers, !text.hasPrefix("PRE part") || line == 1 || line == 18 { continue }
+                let found = try await string("(\(covered))(\(line))", in: webView)
+                    .trimmingCharacters(in: .whitespaces)
+                XCTAssertEqual(found, text, "line \(line), line numbers \(lineNumbers)")
+            }
+        }
+        // It survives a re-render.
+        _ = try await webView.evaluateJavaScript(
+            "window.setLineNumbers(false); window.setCurrentLine(3);"
+                + " window.setMarkdown('a\\n\\nb\\nc'); 0")
+        let after = try await string(
+            "document.querySelector('.md-current-line').textContent", in: webView)
+        XCTAssertEqual(after, "b\nc")
+    }
+
+    func testEditorMovesLinesReportsTheCursorAndTogglesWrapping() async throws {
+        var options = EditorOptions(
+            lineNumbers: false, lineWrapping: true, fontFamily: "Menlo", fontSize: 14)
+        let editor = EditorController(options: options)
+        var cursorLines: [Int] = []
+        editor.onCursorLine = { cursorLines.append($0) }
+        editor.load(text: "a\nb\nc")
+        try await waitUntil { cursorLines == [0] }
+        editor.format(.moveLineDown)
+        try await waitUntil { editor.text == "b\na\nc" }
+        editor.format(.moveLineDown)
+        try await waitUntil { editor.text == "b\nc\na" }
+        editor.format(.moveLineUp)
+        try await waitUntil { editor.text == "b\na\nc" }
+        XCTAssertEqual(cursorLines, [0, 1, 2, 1])
+
+        let wraps = "document.querySelector('.cm-content').classList.contains('cm-lineWrapping')"
+        let before = try await bool(wraps, in: editor.webView)
+        XCTAssertTrue(before)
+        options.lineWrapping = false
+        editor.setOptions(options)
+        try await waitUntil { try await !self.bool(wraps, in: editor.webView) }
+    }
+
+    /// Real key events, which carry the arrow keys' extra flags; each must move the line once.
+    func testControlOptionArrowsMoveTheLine() async throws {
+        let editor = EditorController(
+            options: EditorOptions(
+                lineNumbers: false, lineWrapping: true, fontFamily: "Menlo", fontSize: 14))
+        let window = NSWindow(
+            contentRect: NSRect(x: -5000, y: 0, width: 300, height: 200), styleMask: [.titled],
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = editor.webView
+        window.orderBack(nil)
+        self.window = window
+        editor.load(text: "a\nb\nc")
+        try await waitUntil {
+            try await self.bool("document.querySelector('.cm-content')", in: editor.webView)
+        }
+        editor.focus()
+        func press(_ key: Int, _ code: UInt16) throws -> Bool {
+            let characters = String(try XCTUnwrap(UnicodeScalar(key)))
+            let event = try XCTUnwrap(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero,
+                    modifierFlags: [.control, .option, .numericPad, .function], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, characters: characters,
+                    charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
+            return window.performKeyEquivalent(with: event)
+        }
+        XCTAssertTrue(try press(NSDownArrowFunctionKey, 125))
+        try await waitUntil { editor.text == "b\na\nc" }
+        XCTAssertTrue(try press(NSUpArrowFunctionKey, 126))
+        try await waitUntil { editor.text == "a\nb\nc" }
+    }
+
     func testOnlyTheBundledPageMayBeNavigatedTo() throws {
         let page = try XCTUnwrap(RenderResources.templateURL)
         let anchor = try XCTUnwrap(URL(string: page.absoluteString + "#part"))
