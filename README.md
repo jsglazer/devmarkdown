@@ -68,7 +68,8 @@ DevMarkdown was called mdview before version 1.0.40. The Xcode project, the sche
 - `⌘1` / `⌘2` / `⌘3` — Edit / Split / Preview layout
 - `⌘S` — Save; `⌘N` — New document
 - `⌘B` / `⌘I` / `⌘K` / `⇧⌘H` / `⌘/` — Bold / Italic / Link / Highlight / Toggle comment (editor)
-- `⇧⌘L` — Preview line numbers; `⌥⇧⌘L` — Editor line numbers
+- `⌃⌥↑` / `⌃⌥↓` — Move the current or selected lines up / down (editor)
+- `⇧⌘L` — Preview line numbers; `⌥⇧⌘L` — Editor line numbers; `⌥⇧⌘W` — Editor word wrap
 - `⌘↑` / `⌘↓` — Jump to top / bottom
 - `⌘←` / `⌘→` — Page up / page down
 - `↑` / `↓` (in find bar) — previous / next match
@@ -99,10 +100,12 @@ DevMarkdown opens every file in the read-only **Preview** layout, exactly as a v
 
 - **Layouts:** the **Edit | Split | Preview** switch at the left of the toolbar ribbon (`⌘1` / `⌘2` / `⌘3`). Split shows the editor on the left and the live preview on the right, with a draggable divider. Each file reopens in the layout you last left it in; files you haven't opened before use the **Open documents in** setting (Preview by default). New documents (`⌘N`) open in Split.
 - **The editor loads only when needed:** a window that stays in Preview never creates it, so viewing is as light as ever, and no keystroke in Preview can change the file.
-- **Editor:** [CodeMirror 6](https://codemirror.net) with Markdown (GFM) syntax highlighting, multiple cursors, undo history, bracket matching, optional line numbers and soft wrap (on by default), with colours from the style profile. Font, size, line numbers and wrapping are in Settings.
+- **Editor:** [CodeMirror 6](https://codemirror.net) with Markdown (GFM) syntax highlighting, multiple cursors, undo history, bracket matching, optional line numbers and word wrap (on by default), with colours from the style profile. Font, size, line numbers and wrapping are in Settings; **View ▸ Editor Word Wrap** (`⌥⇧⌘W`) also switches wrapping.
 - **Search & replace:** `⌘F` in the editor opens a native-styled search bar (Next / Previous / All, Match Case, Regex, Whole Word, Replace / Replace All; Escape closes it). `⌥⌘F` always searches the preview.
 - **Formatting:** `⌘B` bold, `⌘I` italic, `⌘K` link, `⇧⌘H` `==highlight==`, `⌘/` toggle HTML comment (also in the Format menu, which is available only while the editor is showing).
-- **Preview while typing:** the preview re-renders shortly after you pause and keeps its place. In Split, scrolling either pane moves the other to the matching source line, and clicking an Outline heading moves both panes and puts the cursor on that heading.
+- **Moving lines:** `⌃⌥↑` / `⌃⌥↓` move the current line, or every selected line, up or down (Format ▸ Move Line Up / Down).
+- **Copying the file's path:** the Edit menu has **Copy Path** (`~/big folder/a.md`), **Copy Path with $HOME** (`$HOME/big folder/a.md`) and **Copy Path for a Shell** (`~/big\ folder/a.md`).
+- **Preview while typing:** the preview re-renders shortly after you pause and keeps its place. In Split, scrolling either pane moves the other to the matching source line, and clicking an Outline heading moves both panes and puts the cursor on that heading. The preview highlights the paragraph, heading, list item, table row or code line the cursor is on.
 - **Saving:** the standard macOS document system — New / Open / Save / Save As / Duplicate / Rename / Revert, autosave and Versions (File ▸ Revert To ▸ Browse All Versions). Saving, closing a window, switching apps and quitting always include the very last keystrokes. Files keep their original line endings (LF / CRLF / CR), byte-order mark and trailing newline. In a file that mixes line endings, every line you don't edit keeps its own, and a new line gets the ending of the line above it.
 - **Files changed on disk:** a document with no unsaved edits reloads automatically when another app changes the file (live reload, Tail, Jump to New all keep working), including editors like vim that save by rename-and-replace. If you have unsaved edits, the file is left alone and macOS's standard "changed by another application" choice appears when you save, so neither side is overwritten silently. The **Reload** button asks before discarding unsaved edits.
 - DevMarkdown registers for Markdown files as an *alternate* editor, so it never takes over as the default app for `.md` from Obsidian or another editor unless you choose it.
